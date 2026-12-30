@@ -33,6 +33,7 @@ private:
     void send_assignments();
     void send_version();
     void switch_to(bool new_active);
+    void measure_for(int ms);  // 0 = stop
     void set_lights(const uint8_t *data, unsigned length);
     void send_report(const device::panel::State &panel, const PanelFilter &filter);
 
@@ -44,6 +45,7 @@ private:
     bool on = false;
     int silent_ms = 0;                     // since the last message from the editor
     int report_keys_ms = 0;                // for this long the editor wants to know every key
+    int measure_ms = 0;                    // for this long all keys play with their measured velocity
     int report_ms = 0;                     // since the last report
     uint32_t seen_high = 0, seen_low = 0;  // pin levels since the last report
     Light lights[device::panel::LED_COUNT];

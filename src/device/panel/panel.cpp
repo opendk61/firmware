@@ -31,6 +31,7 @@ static float dimmings[LED_GROUP_COUNT] = {1, 1};
 // Written while reading the hardware, read by get_state(), maybe from the other core
 static volatile uint32_t button_bits = 0;
 static volatile uint16_t potis[POTI_COUNT];
+static volatile uint32_t poti_round = 0;
 
 // Only used while reading the hardware
 static uint32_t led_bits = 0;
@@ -41,6 +42,7 @@ static uint8_t steps_since_select = 0;
 static void read_selected_poti() {
     potis[selected_poti] = multiplexer.read();
     selected_poti = (selected_poti + 1) % POTI_COUNT;
+    if (selected_poti == 0) poti_round = poti_round + 1;
     multiplexer.select(POTIS[selected_poti].channel);
 }
 
@@ -93,6 +95,7 @@ State get_state() {
     State state;
     uint32_t bits = button_bits;
     for (const ButtonField &field : BUTTONS) state.buttons[field.id] = !(bits >> field.bit & 1);  // pressed = 0
+    state.poti_round = poti_round;
     for (int i = 0; i < POTI_COUNT; i++) state.potis[i] = potis[i];
     return state;
 }

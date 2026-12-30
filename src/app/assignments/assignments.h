@@ -27,10 +27,10 @@ public:
     };
 
     enum Mode : uint8_t {
-        CRUMAR,  // what Crumar made it do. Sliders and knobs only have this one.
-        TOGGLE,  // 127, and 0 the next time
-        PRESS,   // 127 when pressed, 0 when released
-        CLICK,   // 127 when pressed, and 0 right after it
+        CRUMAR,     // what Crumar made it do. Sliders and knobs only have this one.
+        TOGGLE,     // 127, and 0 the next time
+        MOMENTARY,  // 127 when pressed, 0 when released
+        // Never reuse 3: it was a short pulse, and is read as MOMENTARY
     };
 
     static constexpr uint8_t OFF = 127;  // as a control change: sends nothing
@@ -44,7 +44,7 @@ public:
     };
 
     struct Values {
-        uint8_t auto_channel;  // 1 to 16
+        uint8_t control_channel;  // 1 to 16
         Assignment controls[COUNT];
         bool operator==(const Values &) const = default;
     };
@@ -53,8 +53,8 @@ public:
 
     const Values &get() const;
     // Values out of range are ignored
-    void set(int id, const Assignment &assignment);
-    void set_auto_channel(int channel);
+    void set(int id, Assignment assignment);
+    void set_control_channel(int channel);
     void restore(const Values &saved);
 
     bool is_crumar(Id id) const;

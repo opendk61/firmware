@@ -1,5 +1,6 @@
 // Runs on the computer, without the device: test/run.sh
 #undef NDEBUG
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -215,7 +216,7 @@ static void test_panel_filter() {
     std::vector<PanelFilter::Event> events;
     auto wait = [&](int ms) {
         events.clear();
-        for (int i = 0; i < ms * 4; i++, now += 250)
+        for (int i = 0; i < ms * 4; i++, now += 250, state.poti_round = now / 1750)
             for (const PanelFilter::Event &event : filter.update(state, now)) events.push_back(event);
     };
 
@@ -224,14 +225,45 @@ static void test_panel_filter() {
     assert(events.size() == panel::POTI_COUNT);  // every poti reports its position once
 
     state.potis[panel::VOLUME] = 2015;  // noise
-    wait(1);
+    wait(20);
     assert(events.empty());
     for (int raw : {4085, 12}) {  // both ends are reached exactly
         state.potis[panel::VOLUME] = raw;
-        wait(1);
-        assert(events.size() == 1 && events[0].type == PanelFilter::POTI && events[0].id == panel::VOLUME);
-        assert(events[0].value == (raw > 2000 ? 1 : 0));
+        wait(20);
+        assert(!events.empty() && events.back().type == PanelFilter::POTI && events.back().id == panel::VOLUME);
+        assert(events.back().value == (raw > 2000 ? 1 : 0));
     }
+
+    // Nobody moves it: noise around any position, and now and then a wrong measurement
+    srand(1);
+    auto noisy = [&](int position) {
+        events.clear();
+        state.potis[panel::VOLUME] = position + rand() % 31 - 15;
+        if (rand() % 100 == 0) state.potis[panel::VOLUME] = rand() % 4096;
+        state.poti_round++;
+        for (const PanelFilter::Event &event : filter.update(state, now)) events.push_back(event);
+        return events.size();
+    };
+    int unwanted = 0;
+    for (int position = 100; position < 4000; position += 100) {
+        for (int i = 0; i < 700; i++) noisy(position);  // until it has settled
+        for (int i = 0; i < 1000; i++) unwanted += noisy(position);
+    }
+    assert(unwanted <= 3);  // in about a minute. Without the average there are thousands.
+
+    // Turned slowly, in 14 s from one end to the other: no MIDI value is left out
+    int last = 0, largest = 0;
+    for (int i = 0; i < 50; i++) state.potis[panel::VOLUME] = 0, state.poti_round++, filter.update(state, now);
+    for (int raw = 0; raw < 4096 * 2; raw++) {
+        state.potis[panel::VOLUME] = raw / 2;
+        state.poti_round++;
+        filter.update(state, now);
+        int midi = (int)(filter.get_poti(panel::VOLUME) * 127 + 0.5f);
+        largest = std::max(largest, midi - last);
+        assert(midi >= last);
+        last = midi;
+    }
+    assert(last == 127 && largest == 1);
 
     state.buttons[panel::SHIFT_BTN] = true;
     wait(5);

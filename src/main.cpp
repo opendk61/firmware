@@ -50,12 +50,10 @@ static void handle_panel(const PanelFilter::Event &event) {
     crumar.handle_panel(event);
 }
 
-// While the editor is active, the lights belong to it
-static void show_editor() {
-    static bool was_active = false;
+// While the editor is active, the lights belong to it alone. If both set them in turns, they would flicker.
+static void share_lights() {
+    crumar.use_lights(!editor.active());
     if (editor.active()) editor.show();
-    else if (was_active) crumar.show();
-    was_active = editor.active();
 }
 
 // Restarts the device if one of the cores hangs
@@ -85,13 +83,13 @@ int main() {
         MidiMessage message;
         while (midi.receive(message))
             if (!editor.receive(message)) crumar.receive(message);
-            else if (!editor.active()) crumar.show();  // it may have changed settings that have a light
+            else crumar.show();  // it may have changed settings that have a light
 
         if (sys::nextMillisecond()) {
             crumar.update(1);
             editor.update(1, state, panel_filter);
         }
-        show_editor();
+        share_lights();
         feed_watchdog();
     }
 }

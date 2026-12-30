@@ -268,7 +268,10 @@ test('sliders reach both ends', () => {
                 d.knobs[channel] = raw
                 d.run(30)
             })
-            assert.deepEqual(sent, [0xb0, cc, value])
+            // On the way there may be values in between
+            const messages = Array.from({length: sent.length / 3}, (_, i) => sent.slice(i * 3, i * 3 + 3))
+            assert.ok(messages.every(([status, number]) => status === 0xb0 && number === cc), `${sent}`)
+            assert.equal(messages.at(-1)[2], value)
         }
 })
 
@@ -357,8 +360,8 @@ test('rotary light: dimmed by the PWM hardware, in even pulses and fine steps', 
     assert.ok(shares[0] < shares[1] && shares[1] < shares[2], `${shares}`)
 })
 
-// ---- Free assignments: control, control change (127 = off), channel (0 = auto), mode ----
-const [BY_CRUMAR, BY_TOGGLE, BY_PRESS, BY_CLICK] = [0, 1, 2, 3]
+// ---- Free assignments: control, control change (127 = off), channel (0 = control channel), mode ----
+const [BY_CRUMAR, BY_TOGGLE, BY_MOMENTARY, OLD_CLICK] = [0, 1, 2, 3]
 const [A_UPPER, A_LOWER, A_PEDALS, A_VOLUME, A_PERC_ON, A_VIB_UPPER, A_ROTARY, A_TYPE] =
     [0, 9, 18, 27, 30, 34, 36, 37]
 
@@ -396,7 +399,7 @@ test('assignments: drawbars and knobs with their own control change and channel'
     assert.deepEqual(turn(d, 8).slice(0, 2), [0xb0, 52])
 })
 
-test('the auto channel is not the one of the keyboard', () => {
+test('the control channel is not the one of the keyboard', () => {
     const d = device()
     d.set(VELOCITY_OFF)
     d.sysex(0x11, [20, 5])
@@ -417,7 +420,7 @@ test('the auto channel is not the one of the keyboard', () => {
     assert.equal(d.during(() => d.play(60))[0], 0x92)
 })
 
-test('assignments: buttons as toggle, press and click', () => {
+test('assignments: buttons as toggle and momentary', () => {
     const d = device()
     const all = [[PERC_ON, A_PERC_ON, 1], [VIBRATO, A_VIB_UPPER, VIBRATO_LAMP], [ROTARY, A_ROTARY], [TYPE, A_TYPE, TYPE_LAMP]]
     for (const [button, id, lamp] of all) {
@@ -427,19 +430,12 @@ test('assignments: buttons as toggle, press and click', () => {
         lit(true)
         assert.deepEqual(d.during(() => d.press(button)), [0xb2, 60, 0])
         lit(false)
-        assign(d, id, 60, 3, BY_PRESS)
+        assign(d, id, 60, 3, BY_MOMENTARY)
         assert.deepEqual(d.during(() => d.hold(button)), [0xb2, 60, 127])
         lit(true)
         assert.deepEqual(d.during(() => d.release(button)), [0xb2, 60, 0])
         lit(false)
-        assign(d, id, 60, 3, BY_CLICK)
-        // Off after 20 ms, however long it is held
-        assert.deepEqual(d.during(() => d.hold(button), 0), [0xb2, 60, 127])
-        assert.deepEqual(d.during(() => d.run(20)), [0xb2, 60, 0])
-        assert.deepEqual(d.during(() => {
-            d.run(1100)
-            d.release(button)
-        }), [])
+        assert.deepEqual(assign(d, id, 60, 3, OLD_CLICK)[id], [60, 3, BY_MOMENTARY])
     }
     assert.ok(!d.lit().some((lamp) => RING.includes(lamp)), 'the ring belongs to the six types')
     assign(d, A_TYPE, 73, 0, BY_CRUMAR, A_ROTARY, 9, 0, BY_CRUMAR)
@@ -449,7 +445,7 @@ test('assignments: buttons as toggle, press and click', () => {
 
 test('assignments: a held button ends what it has started', () => {
     const d = device()
-    assign(d, A_PERC_ON, 60, 3, BY_PRESS)
+    assign(d, A_PERC_ON, 60, 3, BY_MOMENTARY)
     d.hold(PERC_ON)
     assign(d, A_PERC_ON, 61, 4, BY_TOGGLE)
     assert.deepEqual(d.during(() => d.release(PERC_ON)), [0xb2, 60, 0])
@@ -458,7 +454,7 @@ test('assignments: a held button ends what it has started', () => {
 test('assignments survive power off, and older firmware had one channel for everything', () => {
     const d = device()
     d.set(40)
-    assign(d, A_VOLUME, 53, 16, 0, A_ROTARY, 60, 0, BY_CLICK)
+    assign(d, A_VOLUME, 53, 16, 0, A_ROTARY, 60, 0, OLD_CLICK)
     d.sysex(0x11, [20, 9])
     d.run(2600)
     const flash = d.mcu.flash.slice(), at = 960 * 1024
@@ -632,6 +628,52 @@ test('the editor changes the velocity curve, and it survives power off', () => {
     assert.ok(velocity(restarted, 1) > 115)
 })
 
+test('the editor borrows the measured velocity: also for organ, never saved, and it ends by itself', () => {
+    const d = device()
+    const velocity = (rig, key = 60) => rig.during(() => rig.play(key, 80))[2]
+    const send = (command, ...data) => {
+        d.usb.length = 0
+        d.sysex(command, data)
+        d.run(20)
+        return d.replies().map((m) => m.slice(4, -1))
+    }
+    send(0x11, 2, 1, 26, 1, 28, 100, 29, 90, 22, 1) // organ in both parts
+    const before = send(0x10)
+    const isOrgan = (rig = d) => assert.deepEqual([velocity(rig), velocity(rig, 40)], [100, 90])
+    const isMeasured = () => assert.ok(velocity(d) < 60 && velocity(d, 40) < 60)
+    isOrgan()
+    send(0x16, 1)
+    isMeasured()
+    assert.deepEqual(send(0x10), before)
+    send(0x11, 28, 101) // other changes do not end it
+    send(0x11, 28, 100)
+    isMeasured()
+    send(0x16, 0)
+    isOrgan()
+
+    // A held note ends when it switches, in both directions, and the next one is normal again
+    for (const on of [1, 0]) {
+        d.down(60)
+        assert.deepEqual(d.during(() => send(0x16, on)), [0x80, 60, 64])
+        assert.deepEqual(d.during(() => d.up(60)), [])
+    }
+    isOrgan()
+
+    // It lasts as long as it is repeated. Other messages do not count.
+    send(0x16, 1)
+    d.run(3000)
+    send(0x16, 1)
+    d.down(60)
+    assert.deepEqual(d.during(() => d.run(3000)), []) // a repetition does not end notes
+    d.up(60)
+    isMeasured()
+    const saved = d.mcu.flash.slice()
+    send(0x10)
+    d.run(2100)
+    isOrgan()
+    isOrgan(device(saved))
+})
+
 test('reports how fast a key was hit, but only while the editor asks', () => {
     const d = device()
     const reports = () => {
@@ -665,6 +707,15 @@ test('debug view: lamps by hand, raw data, playing goes on, SHIFT does nothing',
     const seen = d.measure(100)
     assert.ok(Math.abs(seen[3] - 0.25) < 0.03 && seen[5] > 0.99, `${seen}`)
     assert.equal(d.during(() => d.withShift(() => d.play(40))).length, 6)
+
+    // The rotary light turns along, but not while the editor has switched it off
+    let flashes = 0
+    const stop = d.mcu.gpio[15].addListener(() => flashes++)
+    d.run(300)
+    d.press(VIBRATO)
+    d.press(VIBRATO)
+    stop()
+    assert.equal(flashes, 0)
 
     d.usb.length = 0
     d.knobs[4] = 1234

@@ -28,14 +28,14 @@ void Memory::load() {
 }
 
 void Memory::load_preset() {
-    Saved stored = defaults;              // for what is not stored yet
-    stored.assignments.auto_channel = 0;  // not stored
+    Saved stored = defaults;                 // for what is not stored yet
+    stored.assignments.control_channel = 0;  // not stored
     if (!storage::load(preset, &stored, sizeof stored)) stored = defaults;
     keyboard.restore(stored.keyboard);
     lights.set(stored.lights);
     assignments.restore(stored.assignments);
     // Older firmware had one channel for everything
-    if (stored.assignments.auto_channel == 0) assignments.set_auto_channel(keyboard.channel());
+    if (stored.assignments.control_channel == 0) assignments.set_control_channel(keyboard.channel());
     keyboard.set_organ_velocity(stored.organ_velocity);
     keyboard.set_split(stored.split);
     keyboard.set_transpose(stored.transpose);

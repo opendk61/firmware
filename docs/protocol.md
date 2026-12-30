@@ -14,6 +14,7 @@ Source: `src/app/editor/editor.cpp`.
 | `13` Change assignments, answered with `52` | → DK61    | per control: control, CC, channel, mode                |
 | `14` Select preset, answered with `50` and `52` | → DK61 | 1…4                                                     |
 | `15` Get version, answered with `53`       | → DK61    | none                                                   |
+| `16` Measured velocity, repeat at least every 5 s | → DK61 | `00` / `01`, see below                              |
 | `47` Raw data, every 40 ms in debug mode   | ← DK61    | see below                                              |
 | `50` All settings                          | ← DK61    | per setting: number, value                             |
 | `51` Key pressed                           | ← DK61    | see below                                              |
@@ -48,7 +49,7 @@ something else.
 | 17     | Rotary light    | 0 = shows the speed as brightness, 1 = turns along                                  | yes                |
 | 18     | Bare LEDs       | 0…100, brightness of the LEDs next to the buttons                                   | yes                |
 | 19     | Button LEDs     | 0…100, brightness of the LEDs inside the buttons                                    | yes                |
-| 20     | Auto channel    | 1…16, of all controls without a channel of their own                                | yes                |
+| 20     | Control channel | 1…16, of all controls without a channel of their own                                | yes                |
 | 22     | Split           | 0 / 1. 1 = the lower keys use 24 to 26 and 29 instead of 1, 4, 2 and 28             | yes                |
 | 23     | Split key       | 1…60, the lowest key of the upper part                                              | yes                |
 | 24     | Lower channel   | 1…16                                                                                | yes                |
@@ -60,6 +61,13 @@ something else.
 
 In is how fast a key goes down, from the time between its two contacts: 0 = 1000 ms, 100 = 1 ms, logarithmic.
 Retired: 8 bias of the whole curve, 11 drive, 12 comp, 21 and 27 channels of a second layer.
+
+## Measured velocity
+
+After command `16` with `01`, all keys play with their measured velocity and the velocity curve, also in the key mode
+organ. The editor uses this while the curve is on the screen. It is no setting: command `10` still reports the real key
+modes, and nothing is saved. It ends with `00`, or by itself 5 s after the last `01`. A note that is held when the way of
+playing changes is ended. Firmware before 0.1.4 ignores the command.
 
 ## Presets
 
@@ -79,8 +87,9 @@ belong to the active preset, and changes are saved there by themselves. Command 
 
 - 38 to 40 are free and always off.
 - CC: 0…119, 127 = sends nothing.
-- Channel: 1…16, 0 = the auto channel.
-- Mode: 0 = as Crumar made it, 1 = toggle (127, then 0), 2 = press (127, and 0 when released), 3 = click (127, and 0 after 20 ms).
+- Channel: 1…16, 0 = the control channel.
+- Mode: 0 = as Crumar made it, 1 = toggle (127, then 0), 2 = momentary (127, and 0 when released). Retired: 3, is
+  read as 2.
 
 A control with a wrong value is ignored as a whole.
 

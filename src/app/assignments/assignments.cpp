@@ -6,7 +6,7 @@ using Assignment = Assignments::Assignment;
 
 // What is printed on the panel
 static constexpr Assignments::Values get_defaults() {
-    Assignments::Values values = {.auto_channel = 1, .controls = {}};
+    Assignments::Values values = {.control_channel = 1, .controls = {}};
     auto set = [&](int id, uint8_t cc, Assignments::Mode mode = Assignments::CRUMAR) {
         values.controls[id] = {cc, Assignments::AUTO, mode};
     };
@@ -33,10 +33,12 @@ static constexpr Assignments::Values get_defaults() {
     return values;
 }
 
+constexpr uint8_t RETIRED_CLICK = 3;  // may still be stored, or come from an older editor
+
 static bool allows(int id, uint8_t mode) {
     if (id >= Assignments::PERC_ON && id <= Assignments::VIBRATO_LOWER)
-        return mode >= Assignments::TOGGLE && mode <= Assignments::CLICK;
-    if (id == Assignments::ROTARY || id == Assignments::TYPE) return mode <= Assignments::CLICK;
+        return mode >= Assignments::TOGGLE && mode <= Assignments::MOMENTARY;
+    if (id == Assignments::ROTARY || id == Assignments::TYPE) return mode <= Assignments::MOMENTARY;
     if (id > Assignments::TYPE && id < Assignments::SWELL) return false;
     return mode == Assignments::CRUMAR;
 }
@@ -45,18 +47,19 @@ Assignments::Assignments(Midi &midi) : midi(midi), values(get_defaults()) {}
 
 const Assignments::Values &Assignments::get() const { return values; }
 
-void Assignments::set(int id, const Assignment &assignment) {
+void Assignments::set(int id, Assignment assignment) {
+    if (assignment.mode == RETIRED_CLICK) assignment.mode = MOMENTARY;
     if (id < 0 || id >= COUNT || !allows(id, assignment.mode)) return;
     if (assignment.channel > 16 || (assignment.cc > LAST_CC && assignment.cc != OFF)) return;
     values.controls[id] = assignment;
 }
 
-void Assignments::set_auto_channel(int channel) {
-    if (channel >= 1 && channel <= 16) values.auto_channel = channel;
+void Assignments::set_control_channel(int channel) {
+    if (channel >= 1 && channel <= 16) values.control_channel = channel;
 }
 
 void Assignments::restore(const Values &saved) {
-    set_auto_channel(saved.auto_channel);
+    set_control_channel(saved.control_channel);
     for (int id = 0; id < COUNT; id++) set(id, saved.controls[id]);
 }
 
@@ -64,7 +67,7 @@ bool Assignments::is_crumar(Id id) const { return values.controls[id].mode == CR
 
 uint8_t Assignments::channel(Id id) const {
     uint8_t channel = values.controls[id].channel;
-    return channel == AUTO ? values.auto_channel : channel;
+    return channel == AUTO ? values.control_channel : channel;
 }
 
 void Assignments::send(int id, uint8_t value) const {

@@ -65,6 +65,7 @@ enum LedId : uint8_t {
 struct State {
     bool buttons[BUTTON_COUNT];  // true = pressed, not debounced
     uint16_t potis[POTI_COUNT];  // 0 to 4095, with noise
+    uint32_t poti_round;         // goes up when all potis have been measured again
 };
 
 // ---- Where the elements are connected, see config.h ----

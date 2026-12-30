@@ -26,9 +26,8 @@ void Crumar::start() {
 }
 
 void Crumar::update(int ms) {
-    for (CcButton *button : cc_buttons) button->update(ms);
     rotary.update(ms);
-    show_rotary();
+    if (uses_lights) show_rotary();
     memory.update(ms, !notes.is_sounding());
 }
 
@@ -40,7 +39,7 @@ void Crumar::handle_key(const keyboard::Event &event) {
     if (event.type == keyboard::ON) {
         keyboard_settings.press(event.key);
         // Like in the original, this selects the channel of everything. The editor can set them apart.
-        assignments.set_auto_channel(KeyboardSettings::channel_of(event.key));
+        assignments.set_control_channel(KeyboardSettings::channel_of(event.key));
         show();
     }
 }
@@ -86,8 +85,8 @@ void Crumar::press(int button) {
         if (assignments.is_crumar(Assignments::ROTARY)) rotary.press();
         rotary_button.press();
         break;
-    case panel::PROG_DOWN_BTN: programs.press_down(shift, assignments.get().auto_channel); break;
-    case panel::PROG_UP_BTN: programs.press_up(shift, assignments.get().auto_channel); break;
+    case panel::PROG_DOWN_BTN: programs.press_down(shift, assignments.get().control_channel); break;
+    case panel::PROG_UP_BTN: programs.press_up(shift, assignments.get().control_channel); break;
     // The pedals get their own part later. This one belongs to the notes, so it uses their channel.
     case panel::SUSTAIN_BTN: midi.sendCC(SUSTAIN_CC, 127, keyboard_settings.channel()); break;
     default: break;
@@ -145,7 +144,14 @@ Memory &Crumar::get_memory() { return memory; }
 
 CcButton &Crumar::vibrato() { return drawbars.selected() == Register::UPPER ? vibrato_upper : vibrato_lower; }
 
+void Crumar::use_lights(bool use) {
+    if (use == uses_lights) return;
+    uses_lights = use;
+    show();
+}
+
 void Crumar::show() {
+    if (!uses_lights) return;
     drawbars.show();
     show_type();
     show_rotary();

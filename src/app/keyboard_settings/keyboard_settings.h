@@ -46,6 +46,9 @@ public:
     void set_velocity(const device::keyboard::Velocity &velocity);
     void set_split(const Split &new_split);
 
+    // true = both parts play with the measured velocity, whatever their mode is. Not remembered, and changes no setting.
+    void always_measure(bool on);
+
     int get_mode() const;
     int get_organ_velocity() const;
     int get_transpose() const;
@@ -63,9 +66,12 @@ public:
     void show_mode() const;  // the mode, on the ring of the TYPE button
 
 private:
+    void load() const;  // into the keyboard
+
     uint8_t midi_channel = 1;
     int transpose = 0;
     int octave = 0;
     Split split;
     device::keyboard::Config keys = device::keyboard::DEFAULT_CONFIG;  // mode and velocity are in there
+    bool always_measures = false;
 };

@@ -41,7 +41,7 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
         out[0] = (TUSB_DESC_STRING << 8) | 4;
         return out;
     case 1: text = "DIY"; break;
-    case 2: text = "DK61 Custom"; break;
+    case 2: text = "OpenDK61"; break;  // the editor finds the device by this name
     case 3:
         pico_get_unique_board_id_string(serial, sizeof serial);
         text = serial;

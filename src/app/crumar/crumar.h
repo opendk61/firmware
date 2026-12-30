@@ -25,6 +25,7 @@ public:
     void handle_panel(const PanelFilter::Event &event);
     void receive(const MidiMessage &message);  // the computer reports what was changed there
     void update(int ms);                       // call regularly with the time since the last call
+    void use_lights(bool use);                 // false = they belong to somebody else, it does not touch them
     void show();                               // all lights, only needed when somebody else has changed them
 
     KeyboardSettings &get_keyboard_settings();
@@ -44,6 +45,7 @@ private:
 
     Midi &midi;
     bool shift = false;
+    bool uses_lights = true;
 
     KeyboardSettings keyboard_settings;
     LightSettings light_settings;

@@ -24,6 +24,8 @@ public:
     float get_poti(int id) const;
 
 private:
+    static constexpr int MEASUREMENTS = 9;  // of every poti, for the average
+
     struct Button {
         bool pressed = false;
         bool changing = false;        // the contact differs from "pressed" ...
@@ -31,12 +33,17 @@ private:
     };
 
     void update_button(int id, bool contact, uint32_t now);
-    void update_poti(int id, int raw);
+    void update_potis(const device::panel::State &state);
+    void update_poti(int id);
+    int average(int id) const;  // of the last measurements, without the highest and lowest
     void report(Type type, int id, float value);
 
     Button buttons[device::panel::BUTTON_COUNT];
     int potis[device::panel::POTI_COUNT] = {};  // the last reported positions
-    bool started = false;                       // false = no position is known yet
+    uint16_t measurements[device::panel::POTI_COUNT][MEASUREMENTS] = {};
+    int next_measurement = 0;  // the oldest one, it is replaced next
+    uint32_t poti_round = 0;   // the last one that was used
+    bool started = false;      // false = no position is known yet
 
     Event events[int(device::panel::BUTTON_COUNT) + int(device::panel::POTI_COUNT)] = {};
     int event_count = 0;

@@ -17,7 +17,7 @@ constexpr float MIN_BEND = 0.05f, MAX_BEND = 0.95f;  // the ends would be no cur
 
 constexpr int VELOCITY_ON_KEY = 59, VELOCITY_OFF_KEY = 60;  // B6 C7
 
-void KeyboardSettings::start() { keyboard::load_config(keys); }
+void KeyboardSettings::start() { load(); }
 
 void KeyboardSettings::press(int key) {
     set_channel(channel_of(key));
@@ -32,6 +32,19 @@ void KeyboardSettings::press(int key) {
     if (key == VELOCITY_OFF_KEY) set_mode(keyboard::ORGAN);
 }
 
+// Only a copy is changed, so the key modes stay as they are for the editor and for the memory
+void KeyboardSettings::load() const {
+    keyboard::Config config = keys;
+    if (always_measures) config.upper.mode = config.lower.mode = keyboard::NORMAL;
+    keyboard::load_config(config);
+}
+
+void KeyboardSettings::always_measure(bool on) {
+    if (on == always_measures) return;
+    always_measures = on;
+    load();
+}
+
 int KeyboardSettings::channel_of(int key) { return key <= LAST_CHANNEL_KEY ? key + 1 : 0; }
 
 void KeyboardSettings::set_channel(int new_channel) {
@@ -41,13 +54,13 @@ void KeyboardSettings::set_channel(int new_channel) {
 void KeyboardSettings::set_mode(int new_mode) {
     if (new_mode < 0 || new_mode >= keyboard::MODE_COUNT) return;
     keys.upper.mode = (keyboard::Mode)new_mode;
-    keyboard::load_config(keys);
+    load();
 }
 
 void KeyboardSettings::set_organ_velocity(int new_velocity) {
     if (new_velocity < 1 || new_velocity > 127) return;
     keys.upper.organ_velocity = new_velocity / 127.0f;
-    keyboard::load_config(keys);
+    load();
 }
 
 void KeyboardSettings::set_velocity(const keyboard::Velocity &velocity) {
@@ -57,7 +70,7 @@ void KeyboardSettings::set_velocity(const keyboard::Velocity &velocity) {
         if (!(value >= MIN_BEND && value <= MAX_BEND)) return;
     if (velocity.in_min >= velocity.in_max) return;
     keys.velocity = velocity;
-    keyboard::load_config(keys);
+    load();
 }
 
 void KeyboardSettings::set_split(const Split &new_split) {
@@ -69,7 +82,7 @@ void KeyboardSettings::set_split(const Split &new_split) {
     split = new_split;
     keys.lower_keys = split.on ? split.key : 0;
     keys.lower = {(keyboard::Mode)split.mode, split.organ_velocity / 127.0f};
-    keyboard::load_config(keys);
+    load();
 }
 
 void KeyboardSettings::set_transpose(int new_transpose) {

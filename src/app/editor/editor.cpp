@@ -21,6 +21,7 @@ enum Command : uint8_t {
     CHANGE_ASSIGNMENTS = 0x13,
     SELECT_PRESET = 0x14,
     GET_VERSION = 0x15,
+    MEASURE = 0x16,
     RAW = 0x47,
     SETTINGS = 0x50,
     KEY = 0x51,
@@ -45,7 +46,7 @@ enum Setting : uint8_t {
     ROTARY_ANIMATION = 17,
     BARE_LEDS = 18,
     BUTTON_LEDS = 19,
-    AUTO_CHANNEL = 20,
+    CONTROL_CHANNEL = 20,
     SPLIT = 22,
     SPLIT_KEY = 23,
     LOWER_CHANNEL = 24,
@@ -62,7 +63,8 @@ constexpr int ZERO = 64;  // values that can be negative are shifted by this
 static uint8_t to_percent(float value) { return (uint8_t)(value * 100 + 0.5f); }
 static uint8_t to_midi(float value) { return (uint8_t)(value * 127 + 0.5f); }
 
-constexpr int REPORT_EVERY_MS = 40, TIMEOUT_MS = 5000;
+constexpr int REPORT_EVERY_MS = 40;
+constexpr int TIMEOUT_MS = 5000;  // for everything the editor only borrows: it may be gone without a word
 constexpr int REPORT_KEYS_MS = 2000;  // after the last time the settings were read
 
 // The protocol counts lamps by their bit in the shift register, 16 is the one with a pin of its own
@@ -83,6 +85,7 @@ bool Editor::receive(const MidiMessage &message) {
 
     silent_ms = 0;
     if (command == DEBUG && length == 1) switch_to(data[0]);
+    if (command == MEASURE && length == 1) measure_for(data[0] ? TIMEOUT_MS : 0);
     if (command == LAMP && on) set_lights(data, length);
     if (command == SELECT_PRESET && length == 1) memory.select(data[0] - 1);
     if (command == CHANGE_SETTINGS) change_settings(data, length);
@@ -128,7 +131,7 @@ void Editor::change_settings(const uint8_t *data, unsigned length) {
         case LOWER_OCTAVE: split.octave = value - ZERO; break;
         case LOWER_MODE: split.mode = value; break;
         case LOWER_ORGAN_VELOCITY: split.organ_velocity = value; break;
-        case AUTO_CHANNEL: assignments.set_auto_channel(value); break;
+        case CONTROL_CHANNEL: assignments.set_control_channel(value); break;
         default: break;
         }
     }
@@ -198,8 +201,8 @@ void Editor::send_settings() {
                       to_percent(light.bare),
                       BUTTON_LEDS,
                       to_percent(light.buttons),
-                      AUTO_CHANNEL,
-                      assignments.get().auto_channel,
+                      CONTROL_CHANNEL,
+                      assignments.get().control_channel,
                       SPLIT,
                       split.on,
                       SPLIT_KEY,
@@ -234,6 +237,12 @@ void Editor::handle_key(const keyboard::Event &event) {
     midi.sendSysex(body, sizeof body);
 }
 
+// While the velocity is set, it has to be heard in the key mode organ too
+void Editor::measure_for(int ms) {
+    measure_ms = ms;
+    settings.always_measure(ms > 0);
+}
+
 void Editor::switch_to(bool new_active) {
     if (new_active == on) return;
     on = new_active;
@@ -262,6 +271,7 @@ void Editor::set_lights(const uint8_t *data, unsigned length) {
 
 void Editor::update(int ms, const panel::State &panel, const PanelFilter &filter) {
     if (report_keys_ms > 0) report_keys_ms -= ms;
+    if (measure_ms > 0) measure_for(measure_ms - ms);
     if (!on) return;
     silent_ms += ms;
     if (silent_ms > TIMEOUT_MS) {  // the editor was closed
