@@ -14,7 +14,7 @@ The project is built with AI and tested and refined by hand on a real DK61.
 
 The web editor lives in its own repository, usually checked out next to this one as `../editor`.
 
-> Status: rebuilt from the ground up without the ghost notes, runs on the device.
+> Status: written from scratch, runs on the device.
 
 ## Install
 
@@ -33,8 +33,12 @@ On macOS 13.0 Finder cannot copy the file: update, or use `cp -X release/*.uf2 /
 
 ### Back to the original
 
-Enter the bootloader (as above, or **hold SHIFT while plugging in**), then start Crumar's updater. Your settings
-from the original firmware are not touched.
+1. Connect the DK61 by USB, **hold SHIFT and press MANUAL**. The drive `RPI-RP2` appears. If it does not, hold SHIFT while
+   plugging in.
+2. Only then start Crumar's updater.
+
+If the updater says "device not found", the DK61 is not in the bootloader yet: do step 1, then click RETRY. Your
+settings from the original firmware are not touched.
 
 ### If nothing works anymore
 
@@ -123,10 +127,9 @@ brew install llvm       # once: clang-format and clang-tidy
 ./lint.sh --fix         # format and fix what can be fixed automatically
 ```
 
-## How ghost notes are avoided
+## How the keys are read
 
-The contacts of a key can drop out for a moment while it is held. So that this does not play the note again
-(`src/device/keyboard`):
+Contacts bounce and can open for a moment while a key is held. The code in `src/device/keyboard` filters that out:
 
 - A contact must be closed in three scans in a row (one scan takes 0.13 ms).
 - A key only counts as released when both contacts have been open for 1.5 ms.

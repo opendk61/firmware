@@ -11,8 +11,8 @@ protocol in `docs/protocol.md`, which is maintained here.
 
 ## Purpose
 
-The normal case is Crumar's organ controller. With the default settings the device behaves like the original firmware,
-only without its bugs. Everything else (octaves, own velocity curves, a split, other assignments) is a setting.
+The normal case is Crumar's organ controller. With the default settings the device behaves like the original firmware.
+Everything else (octaves, own velocity curves, a split, other assignments) is a setting.
 
 ## Commits
 
