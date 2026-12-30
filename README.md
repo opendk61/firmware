@@ -16,15 +16,36 @@ The web editor lives in its own repository, usually checked out next to this one
 
 > Status: written from scratch, runs on the device.
 
-## Install
+## Before you install
+
+You can go back to Crumar's current firmware at any time with their updater, see [below](#back-to-the-original). No backup
+is needed for that.
+
+Crumar does not give a version number for the firmware, so you cannot look up which one is on your DK61. If you want to
+keep exactly that one, back it up first. This needs a terminal and picotool, the tool for Raspberry Pi Pico chips. On a
+Mac with [Homebrew](https://brew.sh):
 
 1. Connect the DK61 by USB, **hold SHIFT and press MANUAL**. The drive `RPI-RP2` appears.
-2. Back up the original firmware once:
+2. Save the firmware and restart the DK61:
    ```bash
    brew install picotool
    picotool save -a dk61-original-backup.bin
+   picotool reboot
    ```
-3. Drag the `.uf2` file from `release/` onto the drive. It disappears and the DK61 restarts. A warning that the drive
+
+To restore it, start with step 1 again, then:
+
+```bash
+picotool load dk61-original-backup.bin
+picotool reboot
+```
+
+Keep the backup to yourself: it contains Crumar's firmware.
+
+## Install
+
+1. Connect the DK61 by USB, **hold SHIFT and press MANUAL**. The drive `RPI-RP2` appears.
+2. Drag the `.uf2` file from `release/` onto the drive. It disappears and the DK61 restarts. A warning that the drive
    was not ejected is normal.
 
 The Install tab of the web editor offers the same file and can start the bootloader when the custom firmware is running.
