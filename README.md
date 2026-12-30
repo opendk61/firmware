@@ -45,12 +45,13 @@ Keep the backup to yourself: it contains Crumar's firmware.
 ## Install
 
 1. Connect the DK61 by USB, **hold SHIFT and press MANUAL**. The drive `RPI-RP2` appears.
-2. Drag the `.uf2` file from `release/` onto the drive. It disappears and the DK61 restarts. A warning that the drive
-   was not ejected is normal.
+2. Drag the `.uf2` file from the [latest release](https://github.com/opendk61/firmware/releases) onto the drive. It
+   disappears and the DK61 restarts. A warning that the drive was not ejected is normal.
 
-The Install tab of the web editor offers the same file and can start the bootloader when the custom firmware is running.
+The Install tab of the web editor offers the released versions and can start the bootloader when the custom firmware is
+running.
 The drive is a normal USB drive, so this should work on Windows and Linux too, but it is only tested on a Mac.
-On macOS 13.0 Finder cannot copy the file: update, or use `cp -X release/*.uf2 /Volumes/RPI-RP2/`.
+On macOS 13.0 Finder cannot copy the file: update, or use `cp -X open_dk61-<version>.uf2 /Volumes/RPI-RP2/`.
 
 ### Back to the original
 
@@ -125,8 +126,22 @@ cmake --build build -j
 # Result: build/dk61.uf2
 ```
 
-For a release, raise the number in `src/global/version.cpp`, build, and copy the result to
-`release/open_dk61-<version>.uf2` (delete the old one) and to `public/dk61-custom.uf2` in the editor.
+### Publish a version
+
+The web editor reads the releases of this repository on GitHub and offers them in its Install tab. Nothing has to be
+copied to the editor.
+
+1. Raise the number in `src/global/version.cpp`, build, and copy the result to `release/open_dk61-<version>.uf2`.
+2. Commit, then tag the commit with the same number and push both:
+   ```bash
+   git tag v<version>
+   git push origin main v<version>
+   ```
+3. [Create a release](https://github.com/opendk61/firmware/releases/new) for this tag, attach the `.uf2` file and publish
+   it. For a test version, tick "Set as a pre-release".
+
+The editor takes the version from the tag, so it has to look like `v0.1.4` or `v0.2.0-beta`. It leaves out releases
+without a `.uf2` file. The newest version is preselected, a pre-release only if there is nothing else.
 
 ### Flash without pressing any buttons
 

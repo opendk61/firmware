@@ -24,7 +24,7 @@ Source: `src/app/editor/editor.cpp`.
 `01` to `04`, `06` and `41` to `46` are reserved. They used to transfer the settings.
 
 The version is in `src/global/version.cpp`. Firmware before 0.1.0 does not answer command `15`. In a `.uf2` file the
-three numbers come right after the text "DK61 firmware" and a zero, that is how the editor knows the version of a file.
+three numbers come right after the text "DK61 firmware" and a zero, so that a file can be told apart from others.
 
 ## Settings
 
