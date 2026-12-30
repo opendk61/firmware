@@ -1,0 +1,19 @@
+# Formatter, the C++ counterpart to Prettier. Run: ./lint.sh --fix
+BasedOnStyle: LLVM
+IndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 120
+IndentCaseLabels: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AlwaysBreakTemplateDeclarations: No
+AllowShortEnumsOnASingleLine: true
+SpacesBeforeTrailingComments: 2
+# Order can matter for SDK headers
+SortIncludes: Never
+# Keep hand-written line breaks in comments
+ReflowComments: Never
+BinPackArguments: false

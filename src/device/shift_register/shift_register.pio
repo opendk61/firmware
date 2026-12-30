@@ -1,0 +1,17 @@
+; Drives a 74HC165 / 74HC595 chain. Runs in the PIO, next to the processors.
+; One cycle is 24 ns, see CLOCK_DIVIDER. The number in [] adds cycles.
+
+.program shift_register
+.side_set 2                     ; bit 0 = clock, bit 1 = latch
+
+; y = number of bits - 1, set once at the start
+.wrap_target
+    pull block      side 0b10       ; wait for the next outputs
+    mov x, y        side 0b00 [7]   ; latch low and up again: freeze all inputs
+bits:
+    out pins, 1     side 0b10 [2]   ; clock low: the next output ...
+    in pins, 1      side 0b10       ; ... and the next input
+    jmp x-- bits    side 0b11 [3]   ; clock high
+    nop             side 0b00 [7]   ; latch low and up again: show all outputs at once
+    push block      side 0b10       ; hand over the inputs
+.wrap

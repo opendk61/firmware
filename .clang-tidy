@@ -1,0 +1,27 @@
+# Linter, the C++ counterpart to ESLint. Run: ./lint.sh
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  misc-unused-*,
+  misc-redundant-expression,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-*,
+  readability-container-size-empty,
+  readability-duplicate-include,
+  readability-else-after-return,
+  readability-misleading-indentation,
+  readability-redundant-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  -bugprone-incorrect-roundings,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-suspicious-string-compare,
+  -bugprone-switch-missing-default-case,
+  -clang-analyzer-core.FixedAddressDereference
+# Switched off above: checks that only complain about normal firmware code, such as registers at fixed addresses
+WarningsAsErrors: '*'

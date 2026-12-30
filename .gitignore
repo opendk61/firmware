@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+build/
+build-test/
+build-simulator/
+node_modules/
+cmake-build-*/
+*-backup.bin
+
+# Not ours, see test/simulator/run.sh
+test/simulator/bootrom.*
+# Comes with the IDE
+.claude/
